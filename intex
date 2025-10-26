@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Emergency Alert Message System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        #controls { margin-top: 15px; }
+        audio { margin-top: 10px; width: 100%; }
+    </style>
+</head>
+<body onload="getLocation()" class="bg-light">
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+
+            <div class="card shadow p-4">
+                <h2 class="text-center text-danger mb-4">🚨 Emergency Alert Message System</h2>
+                <p class="text-center text-muted">Fill details, send alert, and optionally record your voice note.</p>
+
+                <!-- Emergency Form -->
+                <form action="/send_alert" method="POST">
+                    <div class="mb-3">
+                        <label class="form-label">Your Name</label>
+                        <input type="text" name="name" class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Emergency Contact Number</label>
+                        <input type="text" name="phone" class="form-control" required>
+                    </div>
+
+                    <!-- Hidden Location -->
+                    <input type="hidden" name="latitude" id="latitude">
+                    <input type="hidden" name="longitude" id="longitude">
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-danger btn-lg">Send Emergency Alert</button>
+                    </div>
+                </form>
+
+                <!-- Voice Note -->
+                <div id="controls" class="text-center mt-4">
+                    <h5 class="text-primary">🎤 Record Voice Note</h5>
+                    <button id="recordBtn" class="btn btn-outline-danger">Start Recording</button>
+                    <button id="stopBtn" class="btn btn-outline-secondary" disabled>Stop Recording</button>
+                    <br>
+                    <audio id="audioPlayback" controls></audio>
+                </div>
+
+                <!-- Quick Alert -->
+                <div class="text-center mt-4">
+                    <a href="/quick" class="btn btn-warning btn-lg">🚨 Quick Alert</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Location fetch
+    function getLocation() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(pos => {
+                document.getElementById("latitude").value = pos.coords.latitude;
+                document.getElementById("longitude").value = pos.coords.longitude;
+            });
+        }
+    }
+
+    // Recording setup
+    let mediaRecorder;
+    let audioChunks = [];
+
+    const recordBtn = document.getElementById("recordBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const audioPlayback = document.getElementById("audioPlayback");
+
+    recordBtn.addEventListener("click", async () => {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.start();
+        audioChunks = [];
+
+        mediaRecorder.ondataavailable = event => {
+            if (event.data.size > 0) audioChunks.push(event.data);
+        };
+
+        mediaRecorder.onstop = () => {
+            const audioBlob = new Blob(audioChunks, { type: "audio/webm" });
+            const audioUrl = URL.createObjectURL(audioBlob);
+            audioPlayback.src = audioUrl;
+        };
+
+        recordBtn.disabled = true;
+        stopBtn.disabled = false;
+    });
+
+    stopBtn.addEventListener("click", () => {
+        mediaRecorder.stop();
+        recordBtn.disabled = false;
+        stopBtn.disabled = true;
+    });
+</script>
+
+</body>
+</html>
